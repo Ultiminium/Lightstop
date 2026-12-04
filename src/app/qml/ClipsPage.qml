@@ -28,7 +28,7 @@ Item {
                 Layout.fillWidth: true
                 Text { text: qsTr("Clips"); color: Theme.text; font.pixelSize: 26; font.weight: Font.Bold }
                 Text {
-                    text: page.folder === "" ? "" : qsTr("%n clip(s)", "", clips.count) + "  ·  " + clips.totalSize + "  ·  " + page.folder
+                    text: page.folder === "" ? "" : (clips.count === 1 ? "1 clip" : clips.count + " clips") + "  ·  " + clips.totalSize + "  ·  " + page.folder
                     color: Theme.textFaint
                     font.pixelSize: 12
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
