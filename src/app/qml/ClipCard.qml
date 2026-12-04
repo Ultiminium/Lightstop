@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0. Copyright (c) 2026 Ultiminium.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Lightstop
 
@@ -37,10 +38,20 @@ Item {
             border.color: hover.hovered ? Theme.accent : Theme.border
             clip: true
 
+            Rectangle {  // rounded mask for the thumbnail, so its corners follow the border
+                id: thumbMask
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: Theme.radius - 1
+                visible: false
+                layer.enabled: true
+            }
             Image {
                 id: img
                 anchors.fill: parent
                 anchors.margins: 1
+                layer.enabled: true
+                layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
                 source: card.thumb
                 asynchronous: true
                 cache: true
@@ -64,7 +75,7 @@ Item {
                 color: Qt.rgba(0, 0, 0, 0.55)
                 opacity: hover.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 120 } }
-                Icon { anchors.centerIn: parent; anchors.horizontalCenterOffset: 2; name: "play"; size: 24; color: "white" }
+                Icon { anchors.centerIn: parent; name: "play"; size: 24; color: "white" }
             }
             Rectangle {  // length badge
                 visible: card.duration !== ""
