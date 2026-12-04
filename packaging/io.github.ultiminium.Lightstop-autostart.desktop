@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lightstop
+GenericName=Instant Replay
+Comment=Keeps the instant replay running
+Exec=lightstop-app --background
+Icon=io.github.ultiminium.Lightstop
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-phase=2

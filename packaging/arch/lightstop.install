@@ -1,0 +1,42 @@
+# Everything Lightstop needs root for happens here, once, inside pacman's own transaction. Lightstop itself never
+# asks for a password.
+
+_helper=/usr/lib/lightstop/lightstop-kms
+_shared=/home/replay
+
+_grant() {
+  # The capture helper reads the screen through KMS, which needs CAP_SYS_ADMIN. Only this ~650-line helper gets
+  # it; the rest of Lightstop runs as the user.
+  setcap cap_sys_admin+ep "$_helper"
+}
+
+_make_clips_folder() {
+  # Shared clips folder, like /tmp: every user can save there, nobody can delete another user's clips. If
+  # /home/replay already exists and is not Lightstop's, it is left alone and Lightstop uses ~/.var/replay
+  # (with a ~/replay shortcut) instead.
+  [ -e "$_shared" ] && return 0
+  [ -d /home ] || return 0
+  install -d -m 1777 -o root -g root "$_shared" && printf 'shared\n' > "$_shared/.lightstop" \
+    && chmod 0644 "$_shared/.lightstop"
+}
+
+post_install() {
+  _grant
+  _make_clips_folder
+  echo ">> Open Lightstop from your app menu. From now on it also starts with your desktop."
+  echo ">> Alt+F10 saves the instant replay, Alt+F9 records. Change the keys in Lightstop's settings."
+}
+
+post_upgrade() {
+  _grant
+  _make_clips_folder
+  echo ">> Quit and reopen Lightstop (tray menu > Quit Lightstop) to use the new version."
+}
+
+post_remove() {
+  # Remove the shared folder only if it holds nothing but Lightstop's marker: never delete anyone's clips.
+  if [ -d "$_shared" ] && [ "$(cat "$_shared/.lightstop" 2>/dev/null)" = shared ] \
+     && [ -z "$(ls -A "$_shared" | grep -vx '.lightstop')" ]; then
+    rm -f "$_shared/.lightstop" && rmdir "$_shared"
+  fi
+}

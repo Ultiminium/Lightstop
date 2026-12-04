@@ -1,0 +1,38 @@
+# Maintainer: Ultiminium
+# AUR: lightstop-git (builds the latest source). The release package is the PKGBUILD next to this file.
+pkgname=lightstop-git
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Instant replay and recording straight from the framebuffer (KMS + VAAPI, HDR, PipeWire audio)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Ultiminium/Lightstop"
+license=('MPL-2.0')
+depends=('libdrm' 'mesa' 'libva' 'ffmpeg' 'pipewire' 'libcap' 'glib2' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'hicolor-icon-theme' 'wayland')
+optdepends=('libva-mesa-driver: AMD hardware encoding (older Mesa packaging)'
+            'intel-media-driver: Intel hardware encoding'
+            'libnotify: desktop notifications when clips are saved'
+            'xdg-desktop-portal: hotkeys on desktops other than KDE and GNOME')
+makedepends=('cmake' 'ninja' 'plasma-wayland-protocols' 'git')
+provides=('lightstop')
+conflicts=('lightstop')
+install=lightstop.install
+source=("lightstop::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd lightstop
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S lightstop -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON
+  ninja -C build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

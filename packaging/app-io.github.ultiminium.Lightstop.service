@@ -1,0 +1,16 @@
+[Unit]
+Description=Lightstop instant replay
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/lightstop daemon
+Restart=on-failure
+RestartSec=3
+# Capture must never steal time from the game: normal CPU priority, idle I/O for clip writing.
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=graphical-session.target
+Alias=lightstop.service

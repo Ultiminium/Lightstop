@@ -1,0 +1,9 @@
+/build/
+/compile_commands.json
+*.pkg.tar.zst
+/packaging/arch/src/
+/packaging/arch/pkg/
+/packaging/arch/*.tar.gz
+# Private working notes (session audit logs, working agreements)
+/Auditlog/
+/STANDING-AGREEMENTS.md

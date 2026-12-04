@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Lightstop
+GenericName=Instant Replay
+Comment=Save the last minutes of your game, or record it
+Exec=lightstop-app
+Icon=io.github.ultiminium.Lightstop
+Terminal=false
+Categories=AudioVideo;Video;Recorder;
+Keywords=replay;record;clip;capture;screen;shadowplay;instant replay;
+StartupNotify=true
+StartupWMClass=io.github.ultiminium.Lightstop
+SingleMainWindow=true
