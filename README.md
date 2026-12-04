@@ -1,6 +1,6 @@
 # Lightstop
 
-Instant replay and recording for Linux, captured straight from the framebuffer.
+Instant replay and recording for Linux, captured straight from the framebuffer. Website: https://lightstop.vercel.app
 
 Lightstop keeps the last few minutes of your screen and audio in memory, all the time (you choose how long). Press
 **Alt+F10** and they're saved as a clip. Press **Alt+F9** to start or stop a normal recording. It reads the image the GPU is
@@ -55,14 +55,14 @@ the CPU, and capture costs a few percent of GPU time at most.
 
 ## Install
 
-**Arch Linux, CachyOS, Manjaro, EndeavourOS** (from the AUR):
+**Arch Linux, CachyOS, Manjaro, EndeavourOS:** download the package from the
+[latest release](https://github.com/Ultiminium/Lightstop/releases/latest), then:
 
 ```sh
-yay -S lightstop        # or: paru -S lightstop
-yay -S lightstop-git    # latest development version
+sudo pacman -U lightstop-0.1.0-1-x86_64.pkg.tar.zst
 ```
 
-From a source checkout: `cd packaging/arch && makepkg -si`.
+Or from a source checkout: `cd packaging/arch && makepkg -si`. An AUR package (`yay -S lightstop`) is coming.
 
 Open **Lightstop** from your app menu. From then on it starts with your desktop, in the tray. Switch that off in
 Lightstop's settings if you prefer.
