@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0. Copyright (c) 2026 Ultiminium.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Lightstop
 
@@ -15,7 +16,14 @@ ApplicationWindow {
     title: "Lightstop"
     color: Theme.bg
     property int page: 0
-    function renderClip(path) { Renderer.clip = path; page = 2 }
+    function renderClip(path, start, end) {
+        Renderer.clip = path
+        renderPage.start = start || 0
+        renderPage.end = end || 0
+        page = 2
+    }
+    function openViewer(path) { viewer.open(path) }
+    function openFile() { openDlg.open() }
 
     function fmtTime(s) {
         s = Math.max(0, Math.round(s))
@@ -126,15 +134,25 @@ ApplicationWindow {
             currentIndex: win.page
             HomePage { onShowClips: win.page = 1; onShowSettings: win.page = 3 }
             ClipsPage {}
-            RenderPage {}
+            RenderPage { id: renderPage }
             SettingsPage {}
         }
+    }
+
+    ViewerPage { id: viewer; anchors.fill: parent; visible: path !== "" }
+
+    FileDialog {
+        id: openDlg
+        title: qsTr("Open a video")
+        nameFilters: [qsTr("Videos and pictures") + " (*.mp4 *.mkv *.webm *.mov *.avi *.m4v *.ts *.flv *.wmv *.mpg *.mpeg *.ogv *.png *.jpg *.jpeg *.webp *.gif *.avif)", qsTr("All files") + " (*)"]
+        onAccepted: viewer.open(Backend.localPath(selectedFile))
     }
 
     Toast { id: toast }
     Connections {
         target: Backend
         function onMessage(text, error) { toast.show(text, error) }
+        function onOpenFileRequested(path) { viewer.open(path) }
         function onClipSaved(path) { toast.show(qsTr("Saved %1").arg(path.split("/").pop()), false) }
     }
 }

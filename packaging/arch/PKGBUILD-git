@@ -7,7 +7,7 @@ pkgdesc="Instant replay and recording straight from the framebuffer (KMS + VAAPI
 arch=('x86_64' 'aarch64')
 url="https://github.com/Ultiminium/Lightstop"
 license=('MPL-2.0')
-depends=('libdrm' 'mesa' 'libva' 'ffmpeg' 'pipewire' 'libcap' 'glib2' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'hicolor-icon-theme' 'wayland')
+depends=('libdrm' 'mesa' 'libva' 'ffmpeg' 'pipewire' 'libcap' 'glib2' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'hicolor-icon-theme' 'wayland')
 optdepends=('libva-mesa-driver: AMD hardware encoding (older Mesa packaging)'
             'intel-media-driver: Intel hardware encoding'
             'libnotify: desktop notifications when clips are saved'

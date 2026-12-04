@@ -90,6 +90,17 @@ QString renderFilter(const RenderOptions& o) {
     return f.join(',');
 }
 
+QStringList trimCopyArgs(const QString& input, double start, double end, const QString& output) {
+    QStringList a{"-hide_banner", "-nostdin", "-nostats", "-progress", "pipe:1", "-loglevel", "error", "-y"};
+    if (start > 0) a << "-ss" << num(start);
+    if (end > start) a << "-to" << num(end);
+    a << "-i" << input << "-map" << "0" << "-c" << "copy" << "-avoid_negative_ts" << "make_zero";
+    const QString ext = QFileInfo(output).suffix().toLower();
+    if (ext == "mp4" || ext == "mov" || ext == "m4v") a << "-movflags" << "+faststart";
+    a << output;
+    return a;
+}
+
 QStringList renderArgs(const RenderOptions& o) {
     const bool hdr = isHdrTransfer(o.transfer);
     QString codec = o.codec;
@@ -214,9 +225,12 @@ void Renderer::start(const QVariantMap& v) {
         o.renderNode = "/dev/dri/" + n;
         break;
     }
+    const bool copy = v.value("copy").toBool();
+    copying_ = copy;
     QFileInfo in(o.input);
-    output_ = unusedPath(in.path() + "/" + in.completeBaseName() + " (rendered).mp4");
-    partial_ = in.path() + "/." + QFileInfo(output_).completeBaseName() + ".partial.mp4";
+    const QString ext = copy && !in.suffix().isEmpty() ? in.suffix() : QString("mp4");
+    output_ = unusedPath(in.path() + "/" + in.completeBaseName() + (copy ? " (trimmed)." : " (rendered).") + ext);
+    partial_ = in.path() + "/." + QFileInfo(output_).completeBaseName() + ".partial." + ext;
     QFile::remove(partial_);
     o.output = partial_;
 
@@ -232,13 +246,14 @@ void Renderer::start(const QVariantMap& v) {
     proc_ = new QProcess(this);
     connect(proc_, &QProcess::readyReadStandardOutput, this, &Renderer::onOutput);
     connect(proc_, &QProcess::readyReadStandardError, this, [this] { errLog_ += QString::fromUtf8(proc_->readAllStandardError()); });
-    connect(proc_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
+    connect(proc_, &QProcess::finished, this, [this, copy](int code, QProcess::ExitStatus st) {
         bool ok = !cancelled_ && st == QProcess::NormalExit && code == 0 && QFile::rename(partial_, output_);
         if (!ok) {
             QFile::remove(partial_);
             if (!cancelled_) {
                 QString last = errLog_.trimmed().section('\n', -1);
-                error_ = last.isEmpty() ? tr("Rendering failed.") : tr("Rendering failed: %1").arg(last);
+                error_ = last.isEmpty() ? (copy ? tr("Couldn't save the trim.") : tr("Rendering failed."))
+                                       : (copy ? tr("Couldn't save the trim: %1") : tr("Rendering failed: %1")).arg(last);
             }
             output_.clear();
         } else {
@@ -250,7 +265,7 @@ void Renderer::start(const QVariantMap& v) {
         emit stateChanged();
         emit finished(ok ? output_ : QString(), ok);
     });
-    proc_->start("ffmpeg", renderArgs(o));
+    proc_->start("ffmpeg", copy ? trimCopyArgs(o.input, o.start, o.end, o.output) : renderArgs(o));
     emit stateChanged();
     emit progressChanged();
 }

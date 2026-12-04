@@ -2,7 +2,7 @@
 # was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0. Copyright (c) 2026 Ultiminium.
 # The Lightstop app (Qt 6 / QML): window, clips gallery, settings, tray icon.
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Widgets DBus)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Widgets DBus Multimedia)
 qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(lightstop-app
@@ -12,7 +12,7 @@ qt_add_executable(lightstop-app
   ../daemon/config.cpp)
 
 set(LS_QML Main HomePage ClipsPage RenderPage SettingsPage Theme Icon Card LButton LSwitch Choice SettingRow SettingsCard
-  KeyCaps KeyRecorder ToolTipText NavButton Toast ClipCard ChecksDialog RenameDialog)
+  KeyCaps KeyRecorder ToolTipText NavButton Toast ClipCard ChecksDialog RenameDialog ViewerPage)
 set(LS_QML_FILES)
 foreach(f ${LS_QML})
   list(APPEND LS_QML_FILES qml/${f}.qml)
@@ -32,7 +32,7 @@ qt_add_qml_module(lightstop-app
 target_compile_definitions(lightstop-app PRIVATE
   LIGHTSTOP_VERSION="${PROJECT_VERSION}"
   LIGHTSTOP_BINDIR="${CMAKE_INSTALL_FULL_BINDIR}")
-target_link_libraries(lightstop-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets Qt6::DBus PkgConfig::AV PkgConfig::SWS)
+target_link_libraries(lightstop-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets Qt6::DBus Qt6::Multimedia PkgConfig::AV PkgConfig::SWS)
 
 install(TARGETS lightstop-app RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES ${LS_ICON} DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)

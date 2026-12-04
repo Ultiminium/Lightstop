@@ -236,6 +236,7 @@ void Backend::poll() {
 
 void Backend::startDaemon() {
     if (connected_ || starting_) return;
+    if (!qEnvironmentVariable("LIGHTSTOP_SCREENSHOT").isEmpty()) return;  // test/screenshot runs never start one
     {
         QLocalSocket probe;  // already running (e.g. the first poll just hasn't answered yet)?
         probe.connectToServer(QString::fromStdString(ls::controlSocketPath()));

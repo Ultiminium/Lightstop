@@ -62,6 +62,7 @@ Item {
                     }
                 }
             }
+            LButton { text: qsTr("Open file"); iconName: "play"; onClicked: win.openFile() }
             LButton { text: qsTr("Open folder"); iconName: "folder"; enabled: page.folder !== ""; onClicked: Backend.openPath(page.folder) }
         }
 

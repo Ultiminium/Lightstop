@@ -9,6 +9,7 @@
 #pragma once
 
 #include <QObject>
+#include <QUrl>
 #include <QSet>
 #include <QTimer>
 #include <QVariantMap>
@@ -34,7 +35,7 @@ class Backend : public QObject {
     Q_PROPERTY(QString startError READ startError NOTIFY connectedChanged)
 
 public:
-    explicit Backend(QObject* parent = nullptr);
+    explicit Backend(QObject* parent);  // no default: QML must use create() and share the app's instance
     static Backend* instance();
     static Backend* create(QQmlEngine*, QJSEngine*);
 
@@ -67,6 +68,9 @@ public:
     Q_INVOKABLE void runChecks();
 
     Q_INVOKABLE void openPath(const QString& path);
+    // A file to show in Lightstop's own player (from the command line, "Open with", or a second launch).
+    void requestOpen(const QString& path) { emit openFileRequested(path); }
+    Q_INVOKABLE QString localPath(const QUrl& url) const { return url.isLocalFile() ? url.toLocalFile() : url.toString(); }
     Q_INVOKABLE void showInFolder(const QString& path);
     Q_INVOKABLE void copyClip(const QString& path);
     Q_INVOKABLE bool trashClip(const QString& path);
@@ -85,6 +89,7 @@ signals:
     void message(const QString& text, bool error);
     void checksDone(const QString& output);
     void clipSaved(const QString& path);
+    void openFileRequested(const QString& path);
 
 private:
     void request(const QString& line, std::function<void(bool ok, const QString& body)> done, int timeoutMs = 8000);

@@ -83,7 +83,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: (m) => {
                     if (m.button === Qt.RightButton) menu.popup()
-                    else Backend.openPath(card.path)
+                    else win.openViewer(card.path)
                 }
             }
             Row {  // quick actions
@@ -135,7 +135,7 @@ Item {
 
     Menu {
         id: menu
-        MenuItem { text: qsTr("Play"); onTriggered: Backend.openPath(card.path) }
+        MenuItem { text: qsTr("Play"); onTriggered: win.openViewer(card.path) }
         MenuItem { text: qsTr("Copy"); onTriggered: Backend.copyClip(card.path) }
         MenuItem { text: qsTr("Show in folder"); onTriggered: Backend.showInFolder(card.path) }
         MenuItem { text: qsTr("Render"); onTriggered: win.renderClip(card.path) }

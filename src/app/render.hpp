@@ -30,6 +30,8 @@ struct RenderOptions {
 // The filter chain and the full FFmpeg argument list (pure; exposed for tests).
 QString renderFilter(const RenderOptions& o);
 QStringList renderArgs(const RenderOptions& o);
+// A lossless cut (stream copy) from start to end (end 0 = to the end). Starts at the keyframe at or before start.
+QStringList trimCopyArgs(const QString& input, double start, double end, const QString& output);
 bool isHdrTransfer(const QString& t);
 
 class Renderer : public QObject {
@@ -43,6 +45,7 @@ class Renderer : public QObject {
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(QString clip READ clip WRITE setClip NOTIFY clipChanged)
     Q_PROPERTY(QVariantMap caps READ caps CONSTANT)
+    Q_PROPERTY(bool copying READ copying NOTIFY stateChanged)  // the current/last job is a lossless trim
 
 public:
     explicit Renderer(QObject* parent = nullptr);
@@ -56,11 +59,13 @@ public:
     QString clip() const { return clip_; }
     void setClip(const QString& c);
     QVariantMap caps() const { return caps_; }
+    bool copying() const { return copying_; }
 
     // width, height, fps, duration, hdr, transfer of a video file (empty map if it cannot be read).
     Q_INVOKABLE QVariantMap probe(const QString& path) const;
     // Quality steps for a codec/encoder: [{text, value}].
     Q_INVOKABLE QVariantList qualitySteps(const QString& codec, bool gpu) const;
+    // options.copy = true: lossless trim of input from start to end, saved as "<name> (trimmed).<ext>".
     Q_INVOKABLE void start(const QVariantMap& options);
     Q_INVOKABLE void cancel();
 
@@ -78,4 +83,5 @@ private:
     QString output_, error_, clip_, partial_, errLog_;
     QVariantMap caps_;
     bool cancelled_ = false;
+    bool copying_ = false;
 };

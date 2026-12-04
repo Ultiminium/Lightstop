@@ -141,6 +141,13 @@ int main(int argc, char** argv) {
     Probe pc = render(c, "c.mp4");
     CHECK(pc.codec == "av1" && pc.w == 1000 && pc.h == 1000);
 
+    // Lossless trim (the player's "Save trim"): stream copy, keeps the container, ends where asked.
+    const QString cut = dir.path() + "/cut.mp4";
+    CHECK(run(trimCopyArgs(src, 0.5, 1.5, cut)));
+    Probe pt = probe(cut);
+    CHECK(pt.codec == "h264" && pt.w == 640);
+    CHECK(pt.frames >= 55 && pt.frames <= 95);  // starts at the keyframe at or before 0.5 s
+
     if (hasVaapi("hevc_vaapi")) {
         RenderOptions d;  // GPU encode + GPU scaling
         d.gpu = true;

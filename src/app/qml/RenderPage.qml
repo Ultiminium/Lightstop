@@ -40,7 +40,7 @@ Flickable {
     Connections {
         target: Renderer
         function onClipChanged() { page.start = 0; page.end = 0; page.outFps = "same"; page.size = "same" }
-        function onFinished(path, ok) { if (ok) toast.show(qsTr("Rendered %1").arg(path.split("/").pop()), false) }
+        function onFinished(path, ok) { if (ok && !Renderer.copying) toast.show(qsTr("Rendered %1").arg(path.split("/").pop()), false) }
     }
     onCodecChanged: quality = Renderer.qualitySteps(codec, gpu)[0].value
     onGpuChanged: quality = Renderer.qualitySteps(codec, gpu)[0].value
@@ -280,7 +280,7 @@ Flickable {
                     }
                 }
                 LButton { visible: Renderer.running; big: true; kind: "danger"; iconName: "stop"; text: qsTr("Cancel"); onClicked: Renderer.cancel() }
-                LButton { visible: !Renderer.running && Renderer.output !== ""; big: true; iconName: "play"; text: qsTr("Play"); onClicked: Backend.openPath(Renderer.output) }
+                LButton { visible: !Renderer.running && Renderer.output !== ""; big: true; iconName: "play"; text: qsTr("Play"); onClicked: win.openViewer(Renderer.output) }
                 LButton { visible: !Renderer.running && Renderer.output !== ""; big: true; kind: "ghost"; iconName: "reveal"; text: qsTr("Show in folder"); onClicked: Backend.showInFolder(Renderer.output) }
                 Item { Layout.fillWidth: true }
             }

@@ -31,8 +31,11 @@ the CPU, and capture costs a few percent of GPU time at most.
   Captured through PipeWire, so it follows your default device when you switch headphones.
 - **An app, not just a service.** Lightstop has a window with:
   - **Home:** instant replay on/off, save, record, and what is being captured.
-  - **Clips:** a gallery with thumbnails, including HDR clips. Play, copy into a chat, rename, show in folder,
+  - **Clips:** a gallery with thumbnails, including HDR clips. Play in the app, copy into a chat, rename, show in folder,
     move to trash.
+  - **Player:** clips play inside Lightstop, and so does any other video (or picture) opened from the app or
+    with "Open with" in a file manager. Mark a start and end (I / O keys), then save a lossless trim or send it to
+    Render. Frame stepping (, and .), speed, fullscreen.
   - **Render:** after the fact, trim a clip, change its frame rate (motion interpolation, frame blending or
     duplication), add motion blur, upscale or downscale it (Lanczos, bicubic, spline, nearest for pixel art,
     GPU), and re-encode it on the GPU or CPU. HDR clips stay HDR.
@@ -50,7 +53,7 @@ the CPU, and capture costs a few percent of GPU time at most.
 - A GPU with **VAAPI** video encoding: AMD (Mesa radeonsi) or Intel (intel-media-driver). NVIDIA is not
   supported yet (its driver has no VAAPI encoder; an NVENC backend is planned).
 - PipeWire for audio. Without it, Lightstop records video only.
-- FFmpeg 6 or newer (the `ffmpeg` command too, for the Render tab), Mesa (EGL/GLES 3.1), libdrm, libva, libcap, GLib, and Qt 6.5+ (Quick, SVG) for the app.
+- FFmpeg 6 or newer (the `ffmpeg` command too, for the Render tab), Mesa (EGL/GLES 3.1), libdrm, libva, libcap, GLib, and Qt 6.5+ (Quick, SVG, Multimedia) for the app.
   `-DLIGHTSTOP_APP=OFF` builds only the daemon and command line.
 
 ## Install

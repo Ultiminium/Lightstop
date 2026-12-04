@@ -23,6 +23,7 @@
 #include <QQmlContext>
 #include <QQuickImageProvider>
 #include <QQuickStyle>
+#include <QFileInfo>
 #include <QUrl>
 #include <QQuickWindow>
 #include <QSystemTrayIcon>
@@ -68,6 +69,14 @@ int main(int argc, char** argv) {
     app.setWindowIcon(appIcon());
     app.setQuitOnLastWindowClosed(false);
     const bool background = app.arguments().contains("--background");
+    // Files to open in the player: lightstop-app FILE... (as the desktop file's %F passes them).
+    QStringList files;
+    for (const QString& a : app.arguments().mid(1)) {
+        if (a.startsWith("-")) continue;
+        const QUrl u(a);
+        const QString p = u.isLocalFile() ? u.toLocalFile() : QFileInfo(a).absoluteFilePath();
+        if (QFileInfo(p).isFile()) files << p;
+    }
 
     // One app at a time: a second launch brings the first one's window up.
     const QString sock = QString::fromStdString(ls::runtimeDir()) + "/lightstop-app.sock";
@@ -75,7 +84,10 @@ int main(int argc, char** argv) {
         QLocalSocket probe;
         probe.connectToServer(sock);
         if (probe.waitForConnected(500)) {
-            if (!background) {
+            if (!files.isEmpty()) {
+                for (const QString& f : files) probe.write("open " + f.toUtf8() + "\n");
+                probe.waitForBytesWritten(500);
+            } else if (!background) {
                 probe.write("show\n");
                 probe.waitForBytesWritten(500);
             }
@@ -87,7 +99,7 @@ int main(int argc, char** argv) {
     server.setSocketOptions(QLocalServer::UserAccessOption);
     server.listen(sock);
 
-    Backend backend;
+    Backend backend(nullptr);
     QQuickStyle::setStyle("Basic");
     QQmlApplicationEngine engine;
     engine.addImageProvider("thumb", new ThumbProvider);
@@ -121,8 +133,14 @@ int main(int argc, char** argv) {
     };
     QObject::connect(&server, &QLocalServer::newConnection, &app, [&] {
         while (QLocalSocket* c = server.nextPendingConnection()) {
-            QObject::connect(c, &QLocalSocket::readyRead, c, [c, &showWindow] {
-                if (c->readAll().startsWith("show")) showWindow();
+            QObject::connect(c, &QLocalSocket::readyRead, c, [c, &showWindow, &backend] {
+                for (const QByteArray& line : c->readAll().split('\n')) {
+                    if (line.startsWith("show")) showWindow();
+                    else if (line.startsWith("open ")) {
+                        showWindow();
+                        backend.requestOpen(QString::fromUtf8(line.mid(5)));
+                    }
+                }
                 c->deleteLater();
             });
         }
@@ -215,8 +233,9 @@ int main(int argc, char** argv) {
 
     // Screenshot runs (development) only look: they never start a daemon of their own.
     if (qEnvironmentVariable("LIGHTSTOP_SCREENSHOT").isEmpty()) backend.startDaemon();  // no-op once it answers
-    if (!background) {
+    if (!background || !files.isEmpty()) {
         showWindow();
+        for (const QString& f : files) backend.requestOpen(f);
     } else if (!backend.settings().value("tray", true).toBool() || !QSystemTrayIcon::isSystemTrayAvailable()) {
         // Started with the desktop but nothing to show: make sure the daemon comes up, then leave.
         QTimer::singleShot(4000, &app, &QCoreApplication::quit);

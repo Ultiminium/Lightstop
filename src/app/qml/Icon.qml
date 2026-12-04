@@ -36,7 +36,10 @@ Item {
         "audio": ["M5 9.5h3l4-3.5v12l-4-3.5H5z M15.5 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11", false],
         "keyboard": ["M3.5 7h17v10h-17z M7 10.5h.01 M10 10.5h.01 M13 10.5h.01 M16.5 10.5h.01 M8 13.8h8", false],
         "info": ["M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16z M12 11v5 M12 8v.2", false],
-        "chevron": ["M9.5 6.5 15 12l-5.5 5.5", false]
+        "chevron": ["M9.5 6.5 15 12l-5.5 5.5", false],
+        "pause": ["M7 5.5h3.5v13H7z M13.5 5.5H17v13h-3.5z", true],
+        "back": ["M19 12H5 M11 6l-6 6 6 6", false],
+        "fullscreen": ["M4.5 9V4.5H9 M15 4.5h4.5V9 M19.5 15v4.5H15 M9 19.5H4.5V15", false]
     })
     readonly property var entry: paths[name] !== undefined ? paths[name] : ["", false]
 
