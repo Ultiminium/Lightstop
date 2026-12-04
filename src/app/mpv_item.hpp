@@ -8,8 +8,24 @@
 #include <QQuickFramebufferObject>
 #include <QString>
 
+#include <array>
+#include <atomic>
+#include <memory>
+
 struct mpv_handle;
 struct mpv_render_context;
+
+// Owns the mpv handle. Shared by the item and its renderer so mpv is destroyed only after the render context
+// is freed, whichever goes first (the other order deadlocks in mpv_terminate_destroy).
+// On an HDR desktop it also holds the screen's SDR mapping, for the renderer's final colour pass.
+struct MpvCore {
+    mpv_handle* mpv = nullptr;
+    bool hdrDesktop = false;              // mpv renders PQ BT.2020; the renderer maps it to this window
+    std::array<float, 9> toWindow{};      // linear BT.2020 -> the window's (SDR) primaries, row-major
+    std::atomic<float> white{203};        // nits that become the window's white, for the current file
+    int sdrWhite = 203;                   // the compositor's SDR brightness
+    ~MpvCore();
+};
 
 class MpvItem : public QQuickFramebufferObject {
     Q_OBJECT
@@ -49,6 +65,8 @@ public:
     Q_INVOKABLE void stop();
 
     mpv_handle* handle() const { return mpv_; }
+    std::shared_ptr<MpvCore> core() const { return core_; }
+    void renderReady();  // the renderer exists: files can be loaded
 
 signals:
     void sourceChanged();
@@ -63,6 +81,9 @@ signals:
 private:
     Q_INVOKABLE void onMpvEvents();
     void command(std::initializer_list<const char*> args);
+    void load();
+    bool ready_ = false;
+    std::shared_ptr<MpvCore> core_ = std::make_shared<MpvCore>();
     mpv_handle* mpv_ = nullptr;
     QString source_, error_;
     double position_ = 0, duration_ = 0, fps_ = 0, speed_ = 1, volume_ = 1;

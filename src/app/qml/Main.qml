@@ -16,6 +16,8 @@ ApplicationWindow {
     title: "Lightstop"
     color: Theme.bg
     property int page: 0
+    // Closing the window (it hides to the tray) stops the player, sound included.
+    onVisibleChanged: if (!visible && viewer.path !== "") viewer.close()
     function renderClip(path, start, end) {
         Renderer.clip = path
         renderPage.start = start || 0
