@@ -101,6 +101,7 @@ int main(int argc, char** argv) {
 
     Backend backend(nullptr);
     QQuickStyle::setStyle("Basic");
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);  // the player renders with libmpv's OpenGL API
     QQmlApplicationEngine engine;
     engine.addImageProvider("thumb", new ThumbProvider);
     // App icons from the icon theme (or a file path), as named in desktop files.

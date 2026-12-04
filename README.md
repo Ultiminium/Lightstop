@@ -53,7 +53,7 @@ the CPU, and capture costs a few percent of GPU time at most.
 - A GPU with **VAAPI** video encoding: AMD (Mesa radeonsi) or Intel (intel-media-driver). NVIDIA is not
   supported yet (its driver has no VAAPI encoder; an NVENC backend is planned).
 - PipeWire for audio. Without it, Lightstop records video only.
-- FFmpeg 6 or newer (the `ffmpeg` command too, for the Render tab), Mesa (EGL/GLES 3.1), libdrm, libva, libcap, GLib, and Qt 6.5+ (Quick, SVG, Multimedia) for the app.
+- FFmpeg 6 or newer (the `ffmpeg` command too, for the Render tab), Mesa (EGL/GLES 3.1), libdrm, libva, libcap, GLib, and Qt 6.5+ (Quick, SVG, OpenGL), libmpv (the player) for the app.
   `-DLIGHTSTOP_APP=OFF` builds only the daemon and command line.
 
 ## Install

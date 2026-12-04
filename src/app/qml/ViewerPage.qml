@@ -4,7 +4,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtMultimedia
 import Lightstop
 
 // Lightstop's own player for clips and any other video (or picture) on the computer: play, trim, send to Render.
@@ -14,7 +13,8 @@ Rectangle {
     focus: visible
     property string path
     readonly property bool isImage: /\.(png|jpe?g|webp|gif|bmp|avif|tiff?)$/i.test(path)
-    readonly property real fps: path !== "" && !isImage ? (Renderer.probe(path).fps || 60) : 60
+    readonly property real fps: video.fps > 0 ? video.fps : 60
+    readonly property bool playing: !video.paused
     property real trimStart: 0   // seconds
     property real trimEnd: 0     // 0 = end of the video
     signal closed()
@@ -23,45 +23,36 @@ Rectangle {
         path = p
         trimStart = 0
         trimEnd = 0
-        player.source = isImage ? "" : "file://" + p
-        if (!isImage) player.play()
+        video.source = isImage ? "" : p
+        if (!isImage) video.paused = false
         forceActiveFocus()
     }
     function close() {
-        player.stop()
-        player.source = ""
+        video.stop()
         path = ""
         if (win.visibility === Window.FullScreen) win.showNormal()
         closed()
     }
-    function clock(ms) {
-        const s = Math.max(0, ms / 1000), m = Math.floor(s / 60), sec = s - m * 60
+    function clock(t) {
+        const s = Math.max(0, t), m = Math.floor(s / 60), sec = s - m * 60
         return m + ":" + (sec < 10 ? "0" : "") + sec.toFixed(1)
     }
-    function step(frames) {
-        player.pause()
-        player.position = Math.max(0, Math.min(player.duration, player.position + frames * 1000 / fps))
-    }
+    function step(frames) { video.frameStep(frames) }
+    function toggle() { video.paused = !video.paused }
 
     Keys.onPressed: (e) => {
-        if (e.key === Qt.Key_Space || e.key === Qt.Key_K) player.playbackState === MediaPlayer.PlayingState ? player.pause() : player.play()
-        else if (e.key === Qt.Key_Left) player.position = Math.max(0, player.position - 5000)
-        else if (e.key === Qt.Key_Right) player.position = Math.min(player.duration, player.position + 5000)
+        if (e.key === Qt.Key_Space || e.key === Qt.Key_K) viewer.toggle()
+        else if (e.key === Qt.Key_Left) video.seek(video.position - 5)
+        else if (e.key === Qt.Key_Right) video.seek(Math.min(video.duration, video.position + 5))
         else if (e.key === Qt.Key_Comma) step(-1)
         else if (e.key === Qt.Key_Period) step(1)
-        else if (e.key === Qt.Key_I) trimStart = player.position / 1000
-        else if (e.key === Qt.Key_O) trimEnd = player.position / 1000
-        else if (e.key === Qt.Key_M) audio.muted = !audio.muted
+        else if (e.key === Qt.Key_I) trimStart = video.position
+        else if (e.key === Qt.Key_O) trimEnd = video.position
+        else if (e.key === Qt.Key_M) video.muted = !video.muted
         else if (e.key === Qt.Key_F) win.visibility === Window.FullScreen ? win.showNormal() : win.showFullScreen()
         else if (e.key === Qt.Key_Escape) win.visibility === Window.FullScreen ? win.showNormal() : viewer.close()
         else return
         e.accepted = true
-    }
-
-    MediaPlayer {
-        id: player
-        videoOutput: video
-        audioOutput: AudioOutput { id: audio }
     }
 
     ColumnLayout {
@@ -102,7 +93,7 @@ Rectangle {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            VideoOutput { id: video; anchors.fill: parent; visible: !viewer.isImage }
+            MpvItem { id: video; anchors.fill: parent; visible: !viewer.isImage }
             Image {
                 anchors.fill: parent
                 visible: viewer.isImage
@@ -113,15 +104,15 @@ Rectangle {
             }
             Text {
                 anchors.centerIn: parent
-                visible: player.error !== MediaPlayer.NoError
-                text: qsTr("Can't play this file: %1").arg(player.errorString)
+                visible: video.error !== ""
+                text: qsTr("Can't play this file: %1").arg(video.error)
                 color: Theme.text
                 font.pixelSize: 15
             }
             MouseArea {
                 anchors.fill: parent
                 enabled: !viewer.isImage
-                onClicked: { viewer.forceActiveFocus(); player.playbackState === MediaPlayer.PlayingState ? player.pause() : player.play() }
+                onClicked: { viewer.forceActiveFocus(); viewer.toggle() }
                 onDoubleClicked: win.visibility === Window.FullScreen ? win.showNormal() : win.showFullScreen()
             }
         }
@@ -146,27 +137,27 @@ Rectangle {
                     id: bar
                     Layout.fillWidth: true
                     implicitHeight: 22
-                    readonly property real dur: Math.max(1, player.duration)
-                    function x2ms(x) { return Math.max(0, Math.min(1, x / width)) * dur }
+                    readonly property real dur: Math.max(0.001, video.duration)
+                    function x2s(x) { return Math.max(0, Math.min(1, x / width)) * dur }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.surface3 }
                     Rectangle {  // kept part
                         anchors.verticalCenter: parent.verticalCenter
-                        x: viewer.trimStart * 1000 / bar.dur * bar.width
-                        width: ((viewer.trimEnd > 0 ? viewer.trimEnd * 1000 : bar.dur) - viewer.trimStart * 1000) / bar.dur * bar.width
+                        x: viewer.trimStart / bar.dur * bar.width
+                        width: ((viewer.trimEnd > 0 ? viewer.trimEnd : bar.dur) - viewer.trimStart) / bar.dur * bar.width
                         height: 6
                         color: Qt.rgba(1, 0.7, 0.25, 0.35)
                     }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: player.position / bar.dur * bar.width; height: 6; radius: 3; color: Theme.accent }
-                    Rectangle { x: player.position / bar.dur * bar.width - 7; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: "white" }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: video.position / bar.dur * bar.width; height: 6; radius: 3; color: Theme.accent }
+                    Rectangle { x: video.position / bar.dur * bar.width - 7; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: "white" }
                     Repeater {  // trim markers
                         model: [viewer.trimStart > 0 ? viewer.trimStart : -1, viewer.trimEnd > 0 ? viewer.trimEnd : -1]
-                        Rectangle { visible: modelData >= 0; x: modelData * 1000 / bar.dur * bar.width - 1.5; width: 3; height: 22; radius: 1; color: Theme.accent }
+                        Rectangle { visible: modelData >= 0; x: modelData / bar.dur * bar.width - 1.5; width: 3; height: 22; radius: 1; color: Theme.accent }
                     }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: (m) => player.position = bar.x2ms(m.x)
-                        onPositionChanged: (m) => { if (pressed) player.position = bar.x2ms(m.x) }
+                        onPressed: (m) => video.seek(bar.x2s(m.x))
+                        onPositionChanged: (m) => { if (pressed) video.seek(bar.x2s(m.x)) }
                         onReleased: viewer.forceActiveFocus()
                     }
                 }
@@ -175,22 +166,22 @@ Rectangle {
                     Layout.fillWidth: true
                     spacing: 8
                     LButton {
-                        iconName: player.playbackState === MediaPlayer.PlayingState ? "pause" : "play"
+                        iconName: viewer.playing ? "pause" : "play"
                         kind: "primary"
-                        onClicked: player.playbackState === MediaPlayer.PlayingState ? player.pause() : player.play()
+                        onClicked: viewer.toggle()
                     }
                     LButton { text: "‹"; onClicked: viewer.step(-1); ToolTipText { text: qsTr("Previous frame") } }
                     LButton { text: "›"; onClicked: viewer.step(1); ToolTipText { text: qsTr("Next frame") } }
                     Text {
-                        text: viewer.clock(player.position) + " / " + viewer.clock(player.duration)
+                        text: viewer.clock(video.position) + " / " + viewer.clock(video.duration)
                         color: Theme.textDim
                         font.pixelSize: 13
                         font.family: "monospace"
                         Layout.leftMargin: 6
                     }
                     Item { Layout.fillWidth: true }
-                    LButton { text: qsTr("Set start"); onClicked: viewer.trimStart = player.position / 1000 }
-                    LButton { text: qsTr("Set end"); onClicked: viewer.trimEnd = player.position / 1000 }
+                    LButton { text: qsTr("Set start"); onClicked: viewer.trimStart = video.position }
+                    LButton { text: qsTr("Set end"); onClicked: viewer.trimEnd = video.position }
                     LButton {
                         visible: viewer.trimStart > 0 || viewer.trimEnd > 0
                         iconName: "close"
@@ -204,15 +195,15 @@ Rectangle {
                         enabled: !Renderer.running && (viewer.trimEnd === 0 || viewer.trimEnd > viewer.trimStart)
                         text: Renderer.running && Renderer.copying ? Math.floor(Renderer.progress * 100) + "%" : qsTr("Save trim")
                         onClicked: Renderer.start({ input: viewer.path, copy: true, start: viewer.trimStart, end: viewer.trimEnd,
-                                                     duration: player.duration / 1000 })
+                                                     duration: video.duration })
                     }
                     Choice {
-                        value: player.playbackRate
+                        value: video.speed
                         options: [0.25, 0.5, 1, 1.5, 2].map(r => ({ text: r + "×", value: r }))
-                        onPicked: (v) => player.playbackRate = v
+                        onPicked: (v) => video.speed = v
                     }
-                    LButton { iconName: "audio"; kind: audio.muted ? "ghost" : "normal"; onClicked: audio.muted = !audio.muted; ToolTipText { text: audio.muted ? qsTr("Unmute") : qsTr("Mute") } }
-                    Slider { from: 0; to: 1; value: audio.volume; onMoved: audio.volume = value; implicitWidth: 90 }
+                    LButton { iconName: "audio"; kind: video.muted ? "ghost" : "normal"; onClicked: video.muted = !video.muted; ToolTipText { text: video.muted ? qsTr("Unmute") : qsTr("Mute") } }
+                    Slider { from: 0; to: 1; value: video.volume; onMoved: video.volume = value; implicitWidth: 90 }
                     LButton {
                         iconName: "fullscreen"
                         onClicked: win.visibility === Window.FullScreen ? win.showNormal() : win.showFullScreen()
