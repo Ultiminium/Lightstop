@@ -14,7 +14,7 @@ optdepends=('libva-mesa-driver: AMD hardware encoding (older Mesa packaging)'
 makedepends=('cmake' 'ninja' 'plasma-wayland-protocols')
 install=lightstop.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('26443e6f6e4f50deb5d1813d61b16a34c22caf659f845afd5a467aaa1bc6af3d')
 
 build() {
   cmake -S "Lightstop-$pkgver" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON
